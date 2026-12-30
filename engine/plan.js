@@ -309,14 +309,34 @@ export function buildPlan(config) {
     for (const c of containers) {
       const spot = firstFit(c, size, [...blocked, ...c.taken]);
       if (spot) {
-        Object.assign(spot, { name: node.name, prefix });
+        Object.assign(spot, { name: node.name, kind: node.kind, prefix });
         c.taken.push(spot);
         return { node, spot, prefix, depth };
       }
     }
-    const where = containers.length === 1 && containers[0].cidr ? `inside ${containers[0].cidr}` : "in the supernets";
-    fail.push(`${node.kind} "${node.name}" (/${prefix}) does not fit ${where} — around the existing and reserved ranges`);
+    fail.push(notFit(node, prefix, size, containers, depth));
     return null;
+  }
+
+  /**
+   * Why a block found no room, naming what takes the space, so a person (or an agent) can see
+   * which block to shrink. Packing is largest-first, so the block reported is often not the one
+   * to change: the big sibling that went first is.
+   */
+  function notFit(node, prefix, size, containers, depth) {
+    const label = `${node.kind} "${node.name}" (/${prefix})`;
+    const one = containers.length === 1 && containers[0].cidr;
+    if (containers.every((c) => c.end - c.start + 1n < size))
+      return `${label} is larger than ${one ? `${containers[0].cidr}, its ${depth ? "parent" : "supernet"}` : "every supernet"}`;
+    const inWay = [];
+    for (const c of containers) {
+      for (const t of c.taken)
+        inWay.push(t.name != null ? `${t.kind} "${t.name}" ${formatAddress(t.start, family)}/${t.prefix}` : `growth room ${formatAddress(t.start, family)}/${t.prefix}`);
+      for (const b of blocked)
+        if (overlaps(b, c)) inWay.push(`${b.cidr} (${existing.includes(b) ? `${b.label ? `${b.label}, ` : ""}already in use` : b.label})`);
+    }
+    const listed = inWay.length > 4 ? `${inWay.slice(0, 4).join(", ")} and ${inWay.length - 4} more` : inWay.join(", ");
+    return `${label} does not fit ${one ? `inside ${containers[0].cidr}` : "in the supernets"}: the space is taken by ${listed || "nothing that fits around it"}. Make a block smaller or add a supernet`;
   }
 
   /** A fixed block goes exactly where it says, or the plan reports why it cannot. */
@@ -338,7 +358,7 @@ export function buildPlan(config) {
       fail.push(`${label}, which overlaps ${sib.name ? `"${sib.name}" ` : ""}${formatAddress(sib.start, family)}/${sib.prefix}`);
       return null;
     }
-    const spot = { start: r.start, end: r.end, name: node.name, prefix: r.prefix };
+    const spot = { start: r.start, end: r.end, name: node.name, kind: node.kind, prefix: r.prefix };
     c.taken.push(spot);
     return { node, spot, prefix: r.prefix, depth };
   }

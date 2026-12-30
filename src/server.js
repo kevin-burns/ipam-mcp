@@ -111,7 +111,7 @@ export function createServer() {
     {
       title: "Build an address plan",
       description:
-        "Carve the supernets into the block tree and return every block's CIDR and free addresses, the ip-plan JSON document, a text outline, and a link that opens the plan in IPAM Planner for a person to check on the map and change. On a problem it returns every error at once. Blocks never overlap, every child stays inside its parent, and every block is aligned to its own size.",
+        "Carve the supernets into the block tree and return every block's CIDR and free addresses, the checked config (change it and call again to refine the plan), the ip-plan JSON document, a text outline, and a link that opens the plan in IPAM Planner for a person to check on the map and change. On a problem it returns every error at once. Blocks never overlap, every child stays inside its parent, and every block is aligned to its own size.",
       inputSchema: z.object({ config }),
       annotations: READ_ONLY,
     },
@@ -119,7 +119,7 @@ export function createServer() {
       const r = plan(raw);
       if (r.errors) return problems(r.errors);
       const url = await shareUrl(r.config);
-      return ok({ ok: true, share_url: url, blocks: blocksOf(r.plan), document: planDocument(r.plan) }, toText(r.plan), `Open in IPAM Planner: ${url}`);
+      return ok({ ok: true, share_url: url, blocks: blocksOf(r.plan), config: r.config, document: planDocument(r.plan) }, toText(r.plan), `Open in IPAM Planner: ${url}`);
     },
   );
 

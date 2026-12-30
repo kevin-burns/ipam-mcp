@@ -75,6 +75,21 @@ test("build_plan returns every problem at once, as a tool error", async () => {
   assert.ok(data.errors.some((e) => /kind "hub" is not allowed/.test(e)), JSON.stringify(data.errors));
 });
 
+test("build_plan returns a config to reuse, and names the block that takes the space", async () => {
+  const config = copy("azure");
+  config.supernets = ["10.40.0.0/16"];
+  config.tree[0].prefix = 18;
+  const { data, isError } = await call("build_plan", { config });
+  assert.equal(isError, true);
+  assert.match(data.errors[0], /taken by region "northeurope" 10\.40\.0\.0\/16/);
+  config.tree.pop(); // drop the /16 region the error named
+  const fixed = await call("build_plan", { config });
+  assert.ok(!fixed.isError, JSON.stringify(fixed.data.errors));
+  fixed.data.config.tree[0].children.push({ kind: "landingzone", name: "lz-new", prefix: 24, children: [] });
+  const again = await call("build_plan", { config: fixed.data.config });
+  assert.ok(again.data.blocks.some((b) => b.name === "lz-new"), "the returned config is reused as is");
+});
+
 test("build_plan refuses input over the engine's limits", async () => {
   const tree = Array.from({ length: 501 }, (_, i) => ({ kind: "region", name: `r${i}`, prefix: 24, children: [] }));
   const { data, isError } = await call("build_plan", { config: { cloud: "aws", supernets: ["10.0.0.0/8"], tree } });

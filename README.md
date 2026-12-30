@@ -1,68 +1,113 @@
+<p align="center">
+  <img src="docs/social-preview.png" width="640" alt="ipam-mcp for IPAM Planner. Your agent plans the address space. You check it. A build_plan result shows westeurope 10.40.0.0/18 and GatewaySubnet 10.40.8.192/27 over a map of nested address blocks.">
+</p>
+
 # ipam-mcp
 
-An MCP server for [IPAM Planner](https://ipam.kevinburns.de). It lets an AI agent plan IP
-address space for Azure, AWS, Google Cloud, STACKIT or on-premises networks, from a supernet
-down to subnets. A person then checks the result in the planner before anyone uses it.
+ipam-mcp is an MCP server for [IPAM Planner](https://ipam.kevinburns.de). An AI agent uses it
+to plan IP address space for Azure, AWS, Google Cloud, STACKIT or on-premises networks. The
+agent plans from the supernet down to the subnets. A person checks the plan in IPAM Planner
+before anyone uses it.
 
-The server runs on your own machine and talks to your MCP client over stdio. It opens no port
-and makes no network requests, and none of its tools write files. A share link carries the
-plan in the URL fragment (`#p=…`), which browsers do not send to the web server.
+The server runs on your computer. It talks to your MCP client over stdio. It opens no network
+port and sends no network requests. Its tools do not write files.
 
-## Add it to your agent
+## What you need
 
-Claude Code:
+- Node.js 20 or later.
+- An MCP client, for example Claude Code or Claude Desktop.
 
-```sh
-claude mcp add ipam -- npx -y ipam-mcp
-```
+You do not need an npm account. `npx` gets the server from GitHub.
 
-Claude Desktop, and other clients that read an `mcpServers` file:
+## Install
 
-```json
-{
-  "mcpServers": {
-    "ipam": { "command": "npx", "args": ["-y", "ipam-mcp"] }
-  }
-}
-```
+### Claude Code
 
-It needs Node.js 20 or later.
+1. Run this command:
+
+   ```sh
+   claude mcp add ipam -- npx -y github:kevin-burns/ipam-mcp
+   ```
+
+2. Start a new Claude Code session.
+3. Run `/mcp` and check that `ipam` is connected.
+
+### Claude Desktop and other MCP clients
+
+1. Open the MCP configuration file of your client.
+2. Add this entry to `mcpServers`:
+
+   ```json
+   {
+     "mcpServers": {
+       "ipam": { "command": "npx", "args": ["-y", "github:kevin-burns/ipam-mcp"] }
+     }
+   }
+   ```
+
+3. Restart the client.
+
+The first start downloads the server and its dependencies from GitHub and npm.
+
+## Make a plan
+
+1. Ask your agent to use the `design_network` prompt, or ask it to plan a network with the
+   ipam tools.
+2. Tell the agent the platform, the supernet and the ranges that are already in use.
+3. Tell the agent the regions, the hubs and landing zones, and the size of each subnet.
+4. Check each level that the agent shows you. The agent plans the regions first, then the
+   hubs and landing zones, then the subnets.
+5. Open the IPAM Planner link that the agent gives you. Check the plan on the map.
+6. If you change the plan in IPAM Planner, copy the new link and send it to the agent.
+7. Tell the agent where the plan goes: Terraform, OpenTofu, NetBox, STACKIT or a spreadsheet.
+8. Read the export that the agent shows you. Let the agent write it to a file only after you
+   agree.
 
 ## Tools
 
-All six tools only read and compute.
+The six tools only read and calculate.
 
 | Tool | What it does |
 | --- | --- |
-| `list_templates` | The starting layouts: Azure hub and landing zones, an AWS VPC across two zones, a Google Cloud VPC with regional subnets, and STACKIT prod and non-prod network areas. Each is a complete planning config. |
-| `cloud_facts` | Each platform's reserved addresses per subnet and the ranges a network may not use. Also the block kinds and how they nest, the size profiles, the export formats and the size limits. |
-| `build_plan` | Carves the supernets into a tree of blocks. Returns each block's CIDR and free addresses, the ip-plan JSON, a text outline, and a link that opens the plan in IPAM Planner. On a problem it lists every error at once. |
-| `render_plan` | One export, as text: `tfvars`, `hcl` (locals) or `flat` (flat maps) for Terraform and OpenTofu; `netbox` for NetBox's prefix import; `stackit` for stackit-landing-zone's `connectivity` variable; `csv`, `yaml`, `txt` or `json`. |
-| `open_share_link` | Turns an IPAM Planner link back into a config, so a plan a person changed on the page can go back to the agent. |
-| `read_table` | Reads ranges from a spreadsheet paste, a CSV or a NetBox prefix export, and nests them into a tree to start from. |
+| `list_templates` | Gives the four starting layouts as complete configs: Azure hub and landing zones, an AWS VPC across two zones, a Google Cloud VPC with regional subnets, and STACKIT prod and non-prod network areas. |
+| `cloud_facts` | Gives the rules of each platform. These are the addresses reserved in each subnet and the ranges that a network cannot use. It also gives the block kinds, how they nest, the size profiles, the export formats and the size limits. |
+| `build_plan` | Puts the blocks into the supernets. It gives the CIDR and the free addresses of each block, the checked config, the ip-plan JSON, a text outline and an IPAM Planner link. If there are problems, it gives all of them together. |
+| `render_plan` | Gives one export as text. Use `tfvars`, `hcl` or `flat` for Terraform and OpenTofu, `netbox` for the NetBox prefix import, and `stackit` for the `connectivity` variable of stackit-landing-zone. Use `csv`, `yaml`, `txt` or `json` for other uses. |
+| `open_share_link` | Changes an IPAM Planner link back into a config. |
+| `read_table` | Reads ranges from a spreadsheet paste, a CSV file or a NetBox prefix export, and puts them into a tree. |
 
-The `design_network` prompt has the agent ask for the platform, the supernet, the ranges
-already in use, the regions, the landing zones and the subnet sizes. It then builds the plan
-one level at a time, checking each level with you, gives you the planner link, and renders
-the export for where the plan is going.
+To change a plan, the agent edits the config from `build_plan` and calls `build_plan` again.
 
-## What the planner guarantees
+## What the plan guarantees
 
-The engine is the same one the planner page runs. Within a plan:
+The server uses the same engine as the IPAM Planner page. In each plan:
 
-- no two blocks overlap;
-- every block lies inside its parent;
-- every block is aligned to its own size;
-- no block touches a range you listed as already in use, or a range the platform forbids.
+- No two blocks overlap.
+- Each block is inside its parent.
+- Each block is aligned to its size.
+- No block overlaps a range that you gave as in use.
+- No block overlaps a range that the platform does not allow.
 
-Given the same input, it always produces the same CIDRs. The plan covers only the ranges you
-give it, so it cannot see a network you didn't mention.
+The same input always gives the same CIDRs. The plan knows only the ranges that you give it.
+Give the agent every range that is already in use.
 
-## Using the exports in Terraform
+## When a block does not fit
 
-`render_plan` returns text with a suggested file name, such as `ip-plan.auto.tfvars`. The
-agent puts it into your repository with its own file tools, and your client asks before it
-writes. The tests run every Terraform export of every template through a real `tofu plan`.
+The engine places the largest blocks first. Thus the block in the error is often not the block
+to change. The error names each block and range that uses the space, for example:
+
+```text
+region "westeurope" (/18) does not fit inside 10.40.0.0/16: the space is taken by region
+"northeurope" 10.40.0.0/16. Make a block smaller or add a supernet
+```
+
+## Use an export in Terraform
+
+`render_plan` gives the export text and a file name, for example `ip-plan.auto.tfvars`. The
+agent writes the file into your repository with its own file tools. Your MCP client asks you
+before each write. Review the change in Git as usual.
+
+The tests put every Terraform export of every template through `tofu plan`.
 
 ## Development
 
@@ -71,19 +116,21 @@ npm install
 npm test
 ```
 
-`npm test` checks the engine copy, runs every tool end to end over stdio with the official
-MCP client, and plans the Terraform exports with OpenTofu or Terraform when one is installed.
+`npm test` does three checks:
 
-The files in `engine/` are copied from IPAM Planner with `npm run sync`, which expects a
-checkout of IPAM Planner next to this one. Don't edit them here: `npm test` fails if they
-differ from `engine/VERSION`.
+1. It checks that the files in `engine/` agree with `engine/VERSION`.
+2. It starts the server over stdio and calls each tool with the official MCP client.
+3. It runs the Terraform exports through OpenTofu or Terraform, if one of them is installed.
+
+The files in `engine/` are copies from IPAM Planner. Do not edit them here. To copy them again,
+put an IPAM Planner checkout next to this one and run `npm run sync`.
 
 ## License
 
 This repository has two licenses:
 
-- **Everything outside `engine/`** (the MCP server, tests and tools) is licensed under the
-  [Apache License 2.0](LICENSE).
-- **`engine/`**, the IPAM Planner engine and templates, is © Kevin Burns, all rights
-  reserved. [engine/LICENSE](engine/LICENSE) lets you run it unmodified as part of this
-  package and use the plans it produces as you like.
+- The files outside `engine/` use the [Apache License 2.0](LICENSE). These are the MCP server,
+  the tests and the tools.
+- The files in `engine/` are the IPAM Planner engine and templates. They are © Kevin Burns, all
+  rights reserved. [engine/LICENSE](engine/LICENSE) lets you run them without changes as part
+  of this package. You can use the plans that they make in any way.
