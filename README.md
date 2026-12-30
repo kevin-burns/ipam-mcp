@@ -122,8 +122,9 @@ npm test
 2. It starts the server over stdio and calls each tool with the official MCP client.
 3. It runs the Terraform exports through OpenTofu or Terraform, if one of them is installed.
 
-The files in `engine/` are copies from IPAM Planner. Do not edit them here. To copy them again,
-put an IPAM Planner checkout next to this one and run `npm run sync`.
+The files in `engine/` are copies from IPAM Planner. The IPAM Planner source is not public, so
+only its maintainer updates these copies. Do not edit them here: `npm test` fails if they
+change. If a plan is wrong, open an issue with the config that you used.
 
 ## License
 
