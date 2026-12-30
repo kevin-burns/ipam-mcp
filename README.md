@@ -13,7 +13,9 @@ before anyone uses it.
 
 The full demo (63 seconds, narrated, with captions) is on [YouTube](https://youtu.be/mvWokSnJUZQ):
 Claude Code and opencode plan the same AWS network, and OpenTofu plans it from the export. The
-video and its subtitles are also in [docs/media](docs/media).
+video and its subtitles are also in [docs/media](docs/media). The blog post
+[Your Agent Plans the Address Space. You Check It.](https://techblog.kevinburns.de/ipam-mcp/)
+explains why ipam-mcp exists and how it was built.
 
 The server runs on your computer. It talks to your MCP client over stdio. It opens no network
 port and sends no network requests. Its tools do not write files.
