@@ -9,12 +9,11 @@ to plan IP address space for Azure, AWS, Google Cloud, STACKIT or on-premises ne
 agent plans from the supernet down to the subnets. A person checks the plan in IPAM Planner
 before anyone uses it.
 
-**Demo (63 seconds, narrated, with captions):** Claude Code and opencode plan the same AWS
-network, and OpenTofu plans it from the export. Watch it on [YouTube](https://youtu.be/mvWokSnJUZQ),
-or select the picture to play the copy in this repository. Subtitles:
-[ipam-mcp-demo.srt](docs/media/ipam-mcp-demo.srt).
+<a href="https://youtu.be/mvWokSnJUZQ"><img src="docs/media/ipam-mcp-demo.gif" width="720" alt="Demo, 16 seconds at 1.5x speed: Claude Code gets a plain-words request for the acme-shop AWS network, calls the ipam tools, and shows the subnets, app-a 10.20.0.0/23 to data-b 10.20.7.0/24, with an IPAM Planner link."></a>
 
-<a href="docs/media/ipam-mcp-demo.mp4"><img src="docs/media/ipam-mcp-demo.jpg" width="640" alt="Demo video: Claude Code shows the planned acme-shop subnets, app-a 10.20.0.0/23 to data-b 10.20.7.0/24, with an IPAM Planner link. Select to play."></a>
+The full demo (63 seconds, narrated, with captions) is on [YouTube](https://youtu.be/mvWokSnJUZQ):
+Claude Code and opencode plan the same AWS network, and OpenTofu plans it from the export. The
+video and its subtitles are also in [docs/media](docs/media).
 
 The server runs on your computer. It talks to your MCP client over stdio. It opens no network
 port and sends no network requests. Its tools do not write files.
