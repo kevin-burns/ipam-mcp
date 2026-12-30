@@ -26,11 +26,33 @@ You do not need an npm account. `npx` gets the server from GitHub.
 1. Run this command:
 
    ```sh
-   claude mcp add ipam -- npx -y github:kevin-burns/ipam-mcp
+   claude mcp add ipam -- npx -y github:kevin-burns/ipam-mcp#v0.1.0
    ```
 
 2. Start a new Claude Code session.
 3. Run `/mcp` and check that `ipam` is connected.
+
+### opencode
+
+1. Go to the root folder of your project.
+2. Run this command:
+
+   ```sh
+   opencode mcp add ipam -- npx -y github:kevin-burns/ipam-mcp#v0.1.0
+   ```
+
+3. Run `opencode mcp list` and check that `ipam` is connected.
+
+Note: `opencode mcp add` writes the server to `opencode.json` in the current folder. The server
+is then available only in that project. To make it available in all projects, add `--global`:
+
+```sh
+opencode mcp add --global ipam -- npx -y github:kevin-burns/ipam-mcp#v0.1.0
+```
+
+Note: `opencode run` asks before it writes a file. In a script, `opencode run --auto` approves
+the write of the export file. Use `--auto` only in a project where you accept file writes
+without a question.
 
 ### Claude Desktop and other MCP clients
 
@@ -40,7 +62,7 @@ You do not need an npm account. `npx` gets the server from GitHub.
    ```json
    {
      "mcpServers": {
-       "ipam": { "command": "npx", "args": ["-y", "github:kevin-burns/ipam-mcp"] }
+       "ipam": { "command": "npx", "args": ["-y", "github:kevin-burns/ipam-mcp#v0.1.0"] }
      }
    }
    ```
