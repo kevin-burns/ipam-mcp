@@ -1,0 +1,47 @@
+{
+  "name": "ipam-mcp",
+  "version": "0.1.0",
+  "description": "MCP server for IPAM Planner: let an agent plan IP address space for Azure, AWS, Google Cloud, STACKIT and on-premises, and hand the plan to a person to check.",
+  "type": "module",
+  "bin": {
+    "ipam-mcp": "src/cli.js"
+  },
+  "files": [
+    "src/",
+    "engine/",
+    "LICENSE",
+    "README.md"
+  ],
+  "scripts": {
+    "test": "node tools/sync-engine.mjs --check && node --test \"test/*.test.js\"",
+    "sync": "node tools/sync-engine.mjs ../ipam-planner"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "keywords": [
+    "mcp",
+    "ipam",
+    "cidr",
+    "subnet",
+    "terraform",
+    "netbox",
+    "azure",
+    "aws",
+    "gcp",
+    "stackit"
+  ],
+  "homepage": "https://ipam.kevinburns.de",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/kevin-burns/ipam-mcp.git"
+  },
+  "license": "SEE LICENSE IN LICENSE",
+  "dependencies": {
+    "@modelcontextprotocol/server": "2.6.0",
+    "zod": "4.6.7"
+  },
+  "devDependencies": {
+    "@modelcontextprotocol/client": "2.6.0"
+  }
+}

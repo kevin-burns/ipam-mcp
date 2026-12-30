@@ -1,0 +1,23 @@
+# Runs the tests on pull requests and pushes to main: the engine-copy check, the MCP tools end
+# to end over stdio, and the Terraform exports through a real OpenTofu plan.
+name: test
+on:
+  push:
+    branches: [main]
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+      - uses: opentofu/setup-opentofu@v2
+        with:
+          tofu_wrapper: false
+      - run: npm ci
+      - run: npm test
