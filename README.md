@@ -150,7 +150,7 @@ change. If a plan is wrong, open an issue with the config that you used.
 
 ## License
 
-This repository has two licenses:
+This repository has two licenses. [NOTICE](NOTICE) states the split:
 
 - The files outside `engine/` use the [Apache License 2.0](LICENSE). These are the MCP server,
   the tests and the tools.

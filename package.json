@@ -10,7 +10,8 @@
     "src/",
     "engine/",
     "LICENSE",
-    "README.md"
+    "README.md",
+    "NOTICE"
   ],
   "scripts": {
     "test": "node tools/sync-engine.mjs --check && node --test \"test/*.test.js\"",

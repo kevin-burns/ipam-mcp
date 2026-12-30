@@ -1,2 +1,9 @@
 node_modules/
 *.tgz
+# Raw VHS takes: rebuilt from the tapes. The finished demo is committed on its own.
+docs/demo/*.mp4
+docs/demo/*.gif
+examples/**/.terraform/
+examples/**/*.tfvars
+examples/**/.terraform.lock.hcl
+.DS_Store

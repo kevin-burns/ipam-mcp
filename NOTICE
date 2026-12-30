@@ -1,0 +1,9 @@
+ipam-mcp
+Copyright 2026 Kevin Burns
+
+The files outside the engine/ folder are licensed under the Apache License, Version 2.0
+(see LICENSE).
+
+The files in the engine/ folder are the IPAM Planner engine and templates. They are
+Copyright 2026 Kevin Burns, all rights reserved, and are NOT licensed under the Apache
+License. engine/LICENSE says how they may be used: run unmodified as part of this package.
