@@ -10,7 +10,9 @@ agent plans from the supernet down to the subnets. A person checks the plan in I
 before anyone uses it.
 
 **Demo (63 seconds, narrated, with captions):** Claude Code and opencode plan the same AWS
-network, and OpenTofu plans it from the export. Subtitles: [ipam-mcp-demo.srt](docs/media/ipam-mcp-demo.srt).
+network, and OpenTofu plans it from the export. Watch it on [YouTube](https://youtu.be/mvWokSnJUZQ),
+or select the picture to play the copy in this repository. Subtitles:
+[ipam-mcp-demo.srt](docs/media/ipam-mcp-demo.srt).
 
 <a href="docs/media/ipam-mcp-demo.mp4"><img src="docs/media/ipam-mcp-demo.jpg" width="640" alt="Demo video: Claude Code shows the planned acme-shop subnets, app-a 10.20.0.0/23 to data-b 10.20.7.0/24, with an IPAM Planner link. Select to play."></a>
 
