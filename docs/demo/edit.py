@@ -19,7 +19,10 @@ HERE = Path(__file__).resolve().parent
 W, H = 1280, 760
 
 def run(*args):
-    subprocess.run(args, check=True)
+    # -nostdin: ffmpeg would otherwise read the keyboard for its q/? commands.
+    if args[0] == "ffmpeg":
+        args = (args[0], "-nostdin", *args[1:])
+    subprocess.run(args, check=True, stdin=subprocess.DEVNULL)
 
 def duration(path):
     out = subprocess.run(["ffprobe", "-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", str(path)], capture_output=True, text=True, check=True)
@@ -99,7 +102,8 @@ def main(edl_path, voice_dir, out):
     achain += "".join(f"[a{k}]" for k in range(len(spans))) + f"amix=inputs={len(spans)}:normalize=0,apad=whole_dur={total:.2f},loudnorm=I=-16:TP=-1.5:LRA=11[aout]"
     voice = tmp / "voice.m4a"
     run("ffmpeg", "-v", "error", "-y", *ainputs, "-filter_complex", achain, "-map", "[aout]",
-        "-c:a", "aac", "-b:a", "192k", "-ar", "48000", "-t", f"{total:.2f}", str(voice))
+        # 128k: ffmpeg 9.1's aac encoder hangs at 192k on this mono track (96k-160k take 1 s).
+        "-c:a", "aac", "-b:a", "128k", "-ar", "48000", "-t", f"{total:.2f}", str(voice))
     run("ffmpeg", "-v", "error", "-y", "-i", str(captioned), "-i", str(voice), "-map", "0:v", "-map", "1:a",
         "-c", "copy", "-t", f"{total:.2f}", "-movflags", "+faststart", str(out))
     web = out.with_name(out.stem + "-web.mp4")

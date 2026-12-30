@@ -1,0 +1,32 @@
+1
+00:00:02,500 --> 00:00:09,933
+ipam-mcp puts the IPAM Planner engine in your AI agent. One command adds it to Claude Code.
+
+2
+00:00:10,033 --> 00:00:19,433
+Ask for the network in plain words: a /16 for acme-shop on AWS, public, app and data subnets in two zones.
+
+3
+00:00:19,533 --> 00:00:27,767
+The agent calls the ipam tools. The engine places every block: no overlaps, every subnet aligned.
+
+4
+00:00:27,867 --> 00:00:34,167
+It writes the Terraform variables and gives you a link to check the plan in IPAM Planner.
+
+5
+00:00:34,267 --> 00:00:40,700
+OpenTofu plans the VPC and six subnets. Every range comes from the plan.
+
+6
+00:00:40,800 --> 00:00:49,237
+The same server works in other agents: here, opencode with GLM 5.3 Flash.
+
+7
+00:00:50,133 --> 00:00:55,876
+Same server, same engine, same subnets.
+
+8
+00:00:57,567 --> 00:01:03,167
+Install it from GitHub: github.com/kevin-burns/ipam-mcp
+
