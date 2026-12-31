@@ -67,6 +67,49 @@ test("build_plan goes around ranges already in use", async () => {
   assert.equal(data.blocks[0].cidr, "10.0.128.0/18");
 });
 
+const acme = () => ({
+  cloud: "aws",
+  supernets: ["10.20.0.0/16"],
+  tree: [{ kind: "region", name: "vpc", prefix: 16, children: [
+    { kind: "landingzone", name: "prod", prefix: 20, children: [{ kind: "subnet", name: "app", prefix: 24, children: [] }] },
+    { kind: "landingzone", name: "dev", prefix: 21, children: [{ kind: "subnet", name: "app", prefix: 24, children: [] }, { kind: "subnet", name: "db", prefix: 24, children: [] }] },
+  ] }],
+});
+const addZone = (config, prefix) => {
+  const next = structuredClone(config);
+  next.tree[0].children.push({ kind: "landingzone", name: "new", prefix, children: [] });
+  return next;
+};
+
+test("build_plan with previous lists the blocks an edit moves, from a link or a config", async () => {
+  const first = await call("build_plan", { config: acme() });
+  const grown = addZone(acme(), 20);
+  const expected = [{ name: "vpc/dev", from: "10.20.16.0/21", to: "10.20.32.0/21", inside: 2 }];
+  const byLink = await call("build_plan", { config: grown, previous: first.data.share_url });
+  assert.deepEqual(byLink.data.moved, expected);
+  assert.match(byLink.content[0].text, /vpc\/dev 10\.20\.16\.0\/21 → 10\.20\.32\.0\/21/);
+  const byConfig = await call("build_plan", { config: grown, previous: first.data.config });
+  assert.deepEqual(byConfig.data.moved, expected);
+  const small = await call("build_plan", { config: addZone(acme(), 22), previous: first.data.share_url });
+  assert.deepEqual(small.data.moved, []);
+  assert.match(small.content[0].text, /Nothing placed in previous moves/);
+  const plain = await call("build_plan", { config: grown });
+  assert.equal("moved" in plain.data, false, "no previous, no moved");
+  const broken = await call("build_plan", { config: grown, previous: "#p=not-a-plan" });
+  assert.equal(broken.isError, true);
+  assert.ok(broken.data.errors.every((e) => e.startsWith("previous: ")), JSON.stringify(broken.data.errors));
+});
+
+test("build_plan with pin fixes every block, and a pinned plan does not move when it grows", async () => {
+  const pinned = await call("build_plan", { config: acme(), pin: true });
+  assert.equal(pinned.data.pinned, true);
+  assert.ok(flatten(pinned.data.config.tree).every((n) => n.cidr), "every node has a cidr");
+  const grown = await call("build_plan", { config: addZone(pinned.data.config, 19), previous: pinned.data.share_url });
+  assert.deepEqual(grown.data.moved, []);
+  const zones = Object.fromEntries(grown.data.blocks.filter((b) => b.depth === 1).map((b) => [b.name, b.cidr]));
+  assert.deepEqual(zones, { prod: "10.20.0.0/20", dev: "10.20.16.0/21", new: "10.20.32.0/19" });
+});
+
 test("build_plan returns every problem at once, as a tool error", async () => {
   const config = { cloud: "azure", supernets: ["10.0.0.0/24"], tree: [{ kind: "region", name: "a", prefix: 16, children: [] }, { kind: "hub", name: "top-level-hub", children: [] }] };
   const { data, isError } = await call("build_plan", { config });

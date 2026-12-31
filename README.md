@@ -34,7 +34,7 @@ You do not need an npm account. `npx` gets the server from GitHub.
 1. Run this command:
 
    ```sh
-   claude mcp add ipam -- npx -y github:kevin-burns/ipam-mcp#v0.1.0
+   claude mcp add ipam -- npx -y github:kevin-burns/ipam-mcp#v0.2.0
    ```
 
 2. Start a new Claude Code session.
@@ -46,7 +46,7 @@ You do not need an npm account. `npx` gets the server from GitHub.
 2. Run this command:
 
    ```sh
-   opencode mcp add ipam -- npx -y github:kevin-burns/ipam-mcp#v0.1.0
+   opencode mcp add ipam -- npx -y github:kevin-burns/ipam-mcp#v0.2.0
    ```
 
 3. Run `opencode mcp list` and check that `ipam` is connected.
@@ -55,7 +55,7 @@ Note: `opencode mcp add` writes the server to `opencode.json` in the current fol
 is then available only in that project. To make it available in all projects, add `--global`:
 
 ```sh
-opencode mcp add --global ipam -- npx -y github:kevin-burns/ipam-mcp#v0.1.0
+opencode mcp add --global ipam -- npx -y github:kevin-burns/ipam-mcp#v0.2.0
 ```
 
 Note: `opencode run` asks before it writes a file. In a script, `opencode run --auto` approves
@@ -70,7 +70,7 @@ without a question.
    ```json
    {
      "mcpServers": {
-       "ipam": { "command": "npx", "args": ["-y", "github:kevin-burns/ipam-mcp#v0.1.0"] }
+       "ipam": { "command": "npx", "args": ["-y", "github:kevin-burns/ipam-mcp#v0.2.0"] }
      }
    }
    ```
@@ -101,7 +101,7 @@ The six tools only read and calculate.
 | --- | --- |
 | `list_templates` | Gives the four starting layouts as complete configs: Azure hub and landing zones, an AWS VPC across two zones, a Google Cloud VPC with regional subnets, and STACKIT prod and non-prod network areas. |
 | `cloud_facts` | Gives the rules of each platform. These are the addresses reserved in each subnet and the ranges that a network cannot use. It also gives the block kinds, how they nest, the size profiles, the export formats and the size limits. |
-| `build_plan` | Puts the blocks into the supernets. It gives the CIDR and the free addresses of each block, the checked config, the ip-plan JSON, a text outline and an IPAM Planner link. If there are problems, it gives all of them together. |
+| `build_plan` | Puts the blocks into the supernets. It gives the CIDR and the free addresses of each block, the checked config, the ip-plan JSON, a text outline and an IPAM Planner link. If there are problems, it gives all of them together. With `previous`, it also lists each block that moves. With `pin: true`, it fixes each block at its range. |
 | `render_plan` | Gives one export as text. Use `tfvars`, `hcl` or `flat` for Terraform and OpenTofu, `netbox` for the NetBox prefix import, and `stackit` for the `connectivity` variable of stackit-landing-zone. Use `csv`, `yaml`, `txt` or `json` for other uses. |
 | `open_share_link` | Changes an IPAM Planner link back into a config. |
 | `read_table` | Reads ranges from a spreadsheet paste, a CSV file or a NetBox prefix export, and puts them into a tree. |
@@ -120,6 +120,31 @@ The server uses the same engine as the IPAM Planner page. In each plan:
 
 The same input always gives the same CIDRs. The plan knows only the ranges that you give it.
 Give the agent every range that is already in use.
+
+## Add blocks to a deployed network
+
+The engine places the largest blocks first. If you add a block that is larger than a block
+already in the plan, the smaller block can move to a different range. A deployed subnet that
+moves must be rebuilt.
+
+To keep deployed blocks in place:
+
+1. When the plan is deployed, tell the agent. The agent calls `build_plan` with `pin: true`.
+   Each block then has a fixed CIDR.
+2. Keep the link or the config from that call. New blocks go into the free space.
+3. When the agent changes a plan, it gives the earlier link as `previous`. Then `build_plan`
+   lists each block that moves, for example:
+
+   ```text
+   1 placed block moves compared with previous: vpc/dev 10.20.16.0/21 → 10.20.32.0/21
+   (and the 2 blocks inside it)
+   ```
+
+If your network is not in a plan yet, export its ranges to a sheet or a NetBox CSV file. The
+agent reads them with `read_table`. Each range from `read_table` has a fixed CIDR.
+
+The IPAM Planner page does the same. When you open a plan from a link, a file or an import, the
+page shows a warning if an edit moves a block. **Pin all** fixes each block at its range.
 
 ## When a block does not fit
 

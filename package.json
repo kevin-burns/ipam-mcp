@@ -1,6 +1,6 @@
 {
   "name": "ipam-mcp",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "MCP server for IPAM Planner: let an agent plan IP address space for Azure, AWS, Google Cloud, STACKIT and on-premises, and hand the plan to a person to check.",
   "type": "module",
   "bin": {

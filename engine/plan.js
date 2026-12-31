@@ -440,3 +440,67 @@ export function flatten(blocks, out = []) {
   for (const b of blocks) { out.push(b); flatten(b.children, out); }
   return out;
 }
+
+/**
+ * Every placed block of a plan, growth slots left out, keyed by its id when it has one (the
+ * page's handle, so a rename is still the same block) and otherwise by its path of names,
+ * which is unique because sibling names must differ.
+ */
+function placedIndex(plan) {
+  const index = new Map();
+  const walk = (list, path, parentKey) => {
+    for (const b of list) {
+      if (b.kind === "growth") continue;
+      const p = [...path, b.name];
+      const key = b.id ?? p.join("/");
+      index.set(key, { path: p.join("/"), cidr: b.cidr, start: b.start, parentKey });
+      walk(b.children, p, key);
+    }
+  };
+  walk(plan?.regions || [], [], null);
+  return index;
+}
+
+/**
+ * Blocks whose range differs between two plans of the same tree: [{ name, from, to, inside }].
+ * A block that moved only because its parent moved (same shift) is not listed on its own; it
+ * is counted in its parent's `inside`. Blocks that are new or gone are not moves and are left out.
+ */
+export function movedBlocks(before, after) {
+  const was = placedIndex(before);
+  const now = placedIndex(after);
+  const shift = (key) => {
+    const a = was.get(key), b = now.get(key);
+    return a && b && a.cidr !== b.cidr ? b.start - a.start : null;
+  };
+  const moved = [];
+  const byKey = new Map();
+  for (const [key, b] of now) {
+    const s = shift(key);
+    if (s === null) continue;
+    let up = b.parentKey;
+    // Same shift as an ancestor that is itself listed: count it there.
+    while (up != null && byKey.has(up) === false && shift(up) === s) up = now.get(up).parentKey;
+    const owner = up != null && byKey.has(up) && shift(up) === s ? byKey.get(up) : null;
+    if (owner) { owner.inside += 1; continue; }
+    const entry = { name: b.path, from: was.get(key).cidr, to: b.cidr, inside: 0 };
+    byKey.set(key, entry);
+    moved.push(entry);
+  }
+  return moved;
+}
+
+/**
+ * A copy of the tree with every block that the plan placed fixed at its current range, so
+ * adding blocks later cannot move it. Sizes are kept, so removing the CIDR un-pins a block.
+ */
+export function pinAll(tree, plan) {
+  const index = placedIndex(plan);
+  const copy = (list, path) =>
+    list.map((n) => {
+      const p = [...path, n.name];
+      const placed = index.get(n.id ?? p.join("/"));
+      return { ...n, ...(placed ? { cidr: placed.cidr } : {}), children: copy(n.children || [], p) };
+    });
+  return copy(tree || [], []);
+}
